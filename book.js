@@ -32,6 +32,30 @@ function bookResult(ok, v, picks){
     : `<div class="form-msg"><b>почти готово</b><span>${esc(`заявка не отправилась автоматически. пришлите её на ${FORM_EMAIL}:`)}</span><pre>${esc(text)}</pre></div>`;
 }
 
+
+/* экран после отправки: форма прячется, вместо неё — анимация и текст в тоне makelove × вы.
+   variant: "ticket" | "confetti" | "stamp" (выбор — BOOK_OK) */
+const BOOK_OK = "stamp";
+function bookSuccess(form, picks, variant = BOOK_OK){
+  const accs = picks.map(l => { const c = OPEN.find(k => l.endsWith(qt(k))); return c ? c.acc : "var(--green)"; });
+  const chips = picks.map((l, i) => `<li style="--d:${i * 90}ms"><i style="background:${accs[i]}"></i>${esc(l)}</li>`).join("");
+  const T = {
+    ticket:   ["место за вами", "напишем в течение двух рабочих дней, пришлём презентацию и обсудим детали."],
+    confetti: ["заявка у нас", "скоро вернёмся с презентацией — проверьте почту или телеграм."],
+    stamp:    ["вы в деле", "бронь принята. в течение двух рабочих дней свяжемся и всё расскажем."]
+  }[variant];
+  let art = "";
+  if (variant === "ticket") art = `<div class="ok-ticket"><span class="mono">бронь · makelove × вы</span><ul>${chips}</ul><b class="ok-stamp">забронировано</b></div>`;
+  if (variant === "confetti") art = `<div class="ok-burst">${Array.from({length: 26}, (_, i) => { const a = i / 26 * Math.PI * 2, r = 70 + (i % 3) * 26; return `<i style="--x:${Math.round(Math.cos(a) * r)}px;--y:${Math.round(Math.sin(a) * r)}px;background:${accs[i % accs.length] || "var(--green)"};--d:${(i % 5) * 30}ms"></i>`; }).join("")}<svg viewBox="0 0 52 52"><path d="M14 27l8 8 16-18"/></svg></div>`;
+  if (variant === "stamp") art = `<div class="ok-hammer"><span class="ring"></span><span class="ring r2"></span><span class="mk"></span></div>`;
+  const box = document.createElement("div");
+  box.className = `ok ok--${variant}`;
+  box.innerHTML = `${art}<h3>${esc(T[0])}</h3><p>${esc(T[1])}</p>${variant !== "ticket" && chips ? `<ul class="ok-list">${chips}</ul>` : ""}<button class="btn btn-ghost ok-more" type="button">ещё одна заявка</button>`;
+  form.classList.add("sent"); form.after(box);
+  box.querySelector(".ok-more").addEventListener("click", () => { box.remove(); form.classList.remove("sent"); });
+  return box;
+}
+
 (function(){
   const wrap = document.createElement("div");
   wrap.className = "bk"; wrap.hidden = true;
@@ -67,7 +91,7 @@ function bookResult(ok, v, picks){
   let last = null;
   const open = ids => { bookPicks(wrap.querySelector("#bk-picks"), ids); err.hidden = true; res.innerHTML = ""; last = document.activeElement;
     wrap.hidden = false; document.documentElement.classList.add("bk-on"); setTimeout(() => wrap.querySelector("#bk-name").focus(), 30); };
-  const close = () => { wrap.hidden = true; document.documentElement.classList.remove("bk-on"); if (last) last.focus(); };
+  const close = () => { const ok = wrap.querySelector(".ok"); if (ok) { ok.remove(); form.classList.remove("sent"); } wrap.hidden = true; document.documentElement.classList.remove("bk-on"); if (last) last.focus(); };
   document.addEventListener("click", e => {
     const a = e.target.closest("[data-apply]"); if (!a) return;
     e.preventDefault(); open(a.dataset.pick ? a.dataset.pick.split(" ") : []);
@@ -82,7 +106,6 @@ function bookResult(ok, v, picks){
     const btn = form.querySelector('button[type="submit"]'); btn.disabled = true; btn.textContent = "отправляем…";
     const ok = await sendBooking(v, picks, "бронь");
     btn.disabled = false; btn.textContent = "забронировать →";
-    res.innerHTML = bookResult(ok, v, picks);
-    if (ok) form.reset();
+    if (ok) { form.reset(); bookSuccess(form, picks); } else res.innerHTML = bookResult(ok, v, picks);
   });
 })();
