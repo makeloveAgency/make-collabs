@@ -70,3 +70,4 @@
 /* контейнер, который вписывает лист в ширину */
 .op-fit{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:clamp(10px,1.4vw,20px)}
 .op-fit .op{position:absolute;left:0;top:0;transform-origin:0 0}
+.op-note{position:absolute;left:0;bottom:0;font-family:"Fira Mono",monospace;font-size:14px;letter-spacing:.5px;color:rgba(39,36,32,.5)}

@@ -14,8 +14,8 @@
 <link rel="preload" href="fonts/ArticulatCF-Regular.woff" as="font" type="font/woff" crossorigin>
 <link rel="preload" href="fonts/ArticulatCF-Medium.woff" as="font" type="font/woff" crossorigin>
 <link rel="preload" href="fonts/FiraMono-Medium.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="site.css?v=20261126e">
-<link rel="stylesheet" href="op.css?v=20261126e">
+<link rel="stylesheet" href="site.css?v=20261210a">
+<link rel="stylesheet" href="op.css?v=20261210a">
 <style>
 /* ===== шапка коллабы ===== */
 .k-top{position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
@@ -112,8 +112,9 @@
   </div>
 </footer>
 
-<script src="data.js?v=20261126e"></script>
-<script src="op.js?v=20261126e"></script>
+<script src="data.js?v=20261210a"></script>
+<script src="op.js?v=20261210a"></script>
+<script src="book.js?v=20261210a"></script>
 <script>
 const PDF_READY = ["utrennik","blin"];                       // для каких коллаб уже выгружен pdf/<id>.pdf
 function render(){
@@ -152,7 +153,7 @@ function render(){
         </div>
         <div class="acts">
           ${pdf ? `<a class="btn btn-ghost" href="${pdf}" download>скачать onepager · pdf</a>` : `<span class="btn btn-ghost" aria-disabled="true">onepager готовится</span>`}
-          <a class="btn" href="index.html#zayavka" data-apply>хочу участвовать →</a>
+          <a class="btn" href="index.html#zayavka" data-apply data-pick="${c.id}">забронировать место →</a>
         </div>
       </div>
     </div>
@@ -168,9 +169,9 @@ function render(){
       <div class="lr-body">
         <p class="lead">${esc(P.lead)}</p>
         ${sections.map(s => s.html).join("")}
-        <div class="k-cta"><div class="hm" aria-hidden="true"></div><h3>хотите присоединиться к проекту ${esc(qt(c))}?</h3><p style="color:var(--mute);max-width:44ch">оставьте контакты — пришлём полную презентацию и расскажем, как подключиться.</p><a class="btn" style="justify-self:start" href="index.html#zayavka" data-apply>хочу участвовать →</a></div>
+        <div class="k-cta"><div class="hm" aria-hidden="true"></div><h3>хотите присоединиться к проекту ${esc(qt(c))}?</h3><p style="color:var(--mute);max-width:44ch">оставьте контакты — пришлём полную презентацию и расскажем, как подключиться.</p><a class="btn" style="justify-self:start" href="index.html#zayavka" data-apply data-pick="${c.id}">забронировать место →</a></div>
       </div>
-    </div>` : `<div class="lr"><span class="mono">о проекте</span><div class="lr-body short-only"><p>${esc(c.short)}</p><p style="color:var(--mute);font-size:17px">подробное описание появится здесь, когда будет готова презентация проекта.</p><a class="btn" style="justify-self:start" href="index.html#zayavka" data-apply>хочу участвовать →</a></div></div>`}
+    </div>` : `<div class="lr"><span class="mono">о проекте</span><div class="lr-body short-only"><p>${esc(c.short)}</p><p style="color:var(--mute);font-size:17px">подробное описание появится здесь, когда будет готова презентация проекта.</p><a class="btn" style="justify-self:start" href="index.html#zayavka" data-apply data-pick="${c.id}">забронировать место →</a></div></div>`}
 
     <nav class="nb">
       <a href="${pageUrl(prev)}" style="--nacc:${prev.acc}"><span class="ph">${prev.img ? `<img src="${prev.img}" alt="">` : ""}</span><span><span class="mono">← ${period(prev)}</span><b>${esc(qt(prev))}</b></span></a>
@@ -187,6 +188,8 @@ function render(){
 }
 addEventListener("hashchange", render);
 render();
+const setNavPick = () => document.querySelectorAll(".nav [data-apply]").forEach(a => { a.dataset.pick = location.hash.slice(1); a.textContent = "забронировать место"; });
+setNavPick(); addEventListener("hashchange", setNavPick);
 </script>
 </body>
 </html>

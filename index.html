@@ -11,8 +11,8 @@
 <link rel="preload" href="fonts/Onest-Medium.woff" as="font" type="font/woff" crossorigin>
 <link rel="preload" href="fonts/IBMPlexMono-400-cyr.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/IBMPlexMono-500-cyr.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="site.css?v=20261126e">
-<link rel="stylesheet" href="hero.css?v=20261126e">
+<link rel="stylesheet" href="site.css?v=20261210a">
+<link rel="stylesheet" href="hero.css?v=20261210a">
 </head>
 <body class="v3">
 <header class="top">
@@ -56,6 +56,7 @@
           <span class="lg-v2"><span><i style="background:var(--green)"></i>период коллаборации</span><span><i style="background:none;box-shadow:inset 0 0 0 2px var(--ink);border-radius:999px;width:22px"></i>ключевые даты</span><span><i style="box-shadow:inset 0 0 0 1.5px var(--faint);border-radius:999px;width:22px"></i>идея в разработке</span></span>
           <span><i style="border:1px dashed var(--line-2);background:repeating-linear-gradient(135deg,transparent 0 3px,var(--line) 3px 4px)"></i>свободный месяц</span>
         </div>
+        <p class="cal-note">*сроки реализации коллабораций могут сдвигаться, если не&nbsp;наберётся необходимое количество участников</p>
       </div>
     </div>
   </section>
@@ -90,11 +91,11 @@
               <div class="field"><label for="f-role">должность</label><input id="f-role" name="role" placeholder="hr-директор, бренд-менеджер…"></div>
               <div class="field"><label for="f-contact">почта или телеграм</label><input id="f-contact" name="contact" placeholder="name@company.ru / @name"></div>
             </div>
-            <div class="field"><label for="f-item">коллаборация</label><select id="f-item" name="item"></select></div>
+            <div class="field"><label>коллаборации</label><div class="picks" id="f-picks"></div></div>
             <div class="field"><label for="f-note">комментарий</label><textarea id="f-note" name="note" placeholder="задачи бренда, бюджет, вопросы"></textarea></div>
             <p class="err" id="f-err" hidden></p>
             <div class="form-foot">
-              <small>нажимая кнопку, вы соглашаетесь, что мы свяжемся с вами по указанным контактам</small>
+              <small>нажимая кнопку, вы соглашаетесь, что мы свяжемся с вами по указанным контактам. механики коллабораций могут дополняться и изменяться по согласованию с участниками</small>
               <button class="btn" type="submit" id="f-submit">отправить заявку →</button>
             </div>
             <div id="f-result"></div>
@@ -115,7 +116,8 @@
 
 <div class="toast" id="toast" role="status"></div>
 
-<script src="data.js?v=20261126e"></script>
+<script src="data.js?v=20261210a"></script>
+<script src="book.js?v=20261210a"></script>
 <script>
 const priceSmall = c => priceShown(c) ? `стоимость · <span class="cur">${esc(c.price.value)} ₽</span>` : `стоимость · по запросу`;
 
@@ -211,32 +213,19 @@ $$(".lc, .it, .mt-c").forEach(el => {
   el.addEventListener("mouseenter", () => focusOn(el.dataset.c));
   el.addEventListener("mouseleave", () => focusOn(null));
 });
-$$("[data-free]").forEach(el => el.addEventListener("click", () => { selItem.value = "free"; }));
+$$("[data-free]").forEach(el => el.addEventListener("click", () => { const b = $('#f-picks input[value="free"]'); if (b) b.checked = true; }));
 
-/* form */
-const selItem = $("#f-item");
-selItem.innerHTML = `<option value="">пока не выбрали</option>` + OPEN.map(c => `<option value="${c.id}">${monthsLabel(c)} — ${esc(qt(c))}</option>`).join("") + `<option value="free">своя идея на свободный месяц</option>`;
+/* form — галочки коллаб и отправка из book.js */
+bookPicks($("#f-picks"));
 function toast(t){ const el = $("#toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove("show"), 2400); }
 $("#form").addEventListener("submit", async e => {
   e.preventDefault();
-  const v = Object.fromEntries(new FormData(e.target).entries()), err = $("#f-err"); err.hidden = true;
+  const v = Object.fromEntries(new FormData(e.target).entries()), picks = pickedLabels(e.target), err = $("#f-err"); err.hidden = true;
   if (!v.name?.trim() || !v.company?.trim() || !v.contact?.trim()){ err.textContent = "заполните имя, компанию и контакт, чтобы мы могли ответить"; err.hidden = false; return; }
-  const c = COLLABS.find(x => x.id === v.item), item = v.item === "free" ? "своя идея на свободный месяц" : c ? `${monthsLabel(c)} — ${qt(c)}` : "не выбрана";
   const btn = $("#f-submit"); btn.disabled = true; btn.textContent = "отправляем…";
-  let ok = false;
-  try {
-    const r = await fetch(`https://formsubmit.co/ajax/${FORM_EMAIL}`, { method:"POST",
-      headers:{ "Content-Type":"application/json", "Accept":"application/json" },
-      body: JSON.stringify({ _subject:`заявка makelove × вы: ${item}`, _template:"table", _captcha:"false", _honey:v["bot-field"]||"",
-        "имя":v.name, "компания":v.company, "должность":v.role||"", "контакт":v.contact, "коллаборация":item, "комментарий":v.note||"" }) });
-    const j = await r.json().catch(() => ({}));
-    ok = r.ok && String(j.success) === "true";
-  } catch(_){}
+  const ok = await sendBooking(v, picks, "заявка");
   btn.disabled = false; btn.textContent = "отправить заявку →";
-  const text = `заявка makelove × вы\nимя: ${v.name}\nкомпания: ${v.company}\nконтакт: ${v.contact}\nколлаборация: ${item}${v.note?`\nкомментарий: ${v.note}`:""}`;
-  $("#f-result").innerHTML = ok
-    ? `<div class="form-msg"><b>заявка у нас</b><span>спасибо! свяжемся с вами в течение двух рабочих дней.</span></div>`
-    : `<div class="form-msg"><b>почти готово</b><span>заявка не отправилась автоматически. пришлите её на ${esc(CONTACTS[0][1])}:</span><pre>${esc(text)}</pre></div>`;
+  $("#f-result").innerHTML = bookResult(ok, v, picks);
   if (ok) e.target.reset();
 });
 
